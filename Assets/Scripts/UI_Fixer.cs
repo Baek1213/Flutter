@@ -14,42 +14,60 @@ public class UI_Fixer : MonoBehaviour
     public Grid grid;
     public AudioSource bgmSource;
 
-    public static bool isGameStarted = false;  // °ÔÀÓ ½ÃÀÛ ¿©ºÎ
+    public static bool isGameStarted = false;
 
-    private int maxscore = 99999900;
+    private const int maxscore = 99999900;
+
+    // ë§ˆì§€ë§‰ìœ¼ë¡œ í‘œì‹œëœ ê°’ ìºì‹œ (ë¶ˆí•„ìš”í•œ í…ìŠ¤íŠ¸ ê°±ì‹  ë°©ì§€)
+    private int lastScore = -1;
+    private int lastBestScore = -1;
+    private bool lastGameover = false;
 
     void Start()
     {
         Time.timeScale = 0f;
         ScoreItem.score = 0;
+        ScoreItem.LoadBestScore(); // ì €ì¥ëœ ë² ìŠ¤íŠ¸ ìŠ¤ì½”ì–´ ë¡œë“œ
+        lastScore = -1;
+        lastBestScore = -1;
+        lastGameover = false;
+
         StartText.gameObject.SetActive(true);
         startButton.onClick.AddListener(StartButtonClick);
-
-        // Grid´Â Ã³À½ºÎÅÍ È°¼ºÈ­ÇÏµÇ º¸ÀÌÁö ¾Ê°Ô
         grid.gameObject.SetActive(true);
     }
 
     void Update()
     {
-        if (ScoreItem.score >= maxscore) scoreText.text = "Score: MAX";
-        else scoreText.text = "Score: " + ScoreItem.score;
-
-        BestScoreText.text = "Best: " + ScoreItem.BestScore;
-
-        if (Gameover.gameover) 
+        // ì ìˆ˜ ë³€ê²½ ì‹œì—ë§Œ í…ìŠ¤íŠ¸ ê°±ì‹ 
+        if (ScoreItem.score != lastScore)
         {
-            GameoverText.gameObject.SetActive(true);
-            bgmSource.Pause();
+            lastScore = ScoreItem.score;
+            scoreText.text = (lastScore >= maxscore) ? "Score: MAX" : "Score: " + lastScore;
         }
-        else GameoverText.gameObject.SetActive(false);
+
+        // ë² ìŠ¤íŠ¸ ìŠ¤ì½”ì–´ ë³€ê²½ ì‹œì—ë§Œ ê°±ì‹ 
+        if (ScoreItem.BestScore != lastBestScore)
+        {
+            lastBestScore = ScoreItem.BestScore;
+            BestScoreText.text = "Best: " + lastBestScore;
+        }
+
+        // ê²Œì„ì˜¤ë²„ ìƒíƒœ ë³€ê²½ ì‹œì—ë§Œ ì²˜ë¦¬
+        if (Gameover.gameover != lastGameover)
+        {
+            lastGameover = Gameover.gameover;
+            GameoverText.gameObject.SetActive(lastGameover);
+            if (lastGameover) bgmSource.Pause();
+        }
     }
 
     void StartButtonClick()
     {
         StartText.gameObject.SetActive(false);
-        isGameStarted = true;  // °ÔÀÓ ½ÃÀÛ ÇÃ·¡±× ¼³Á¤
+        isGameStarted = true;
         Time.timeScale = 1f;
-        bgmSource.Play();
+        if (!bgmSource.isPlaying) bgmSource.Play();
         dummy.enabled = false;
         gamename.enabled = false;
     }

@@ -9,23 +9,27 @@ public class Gameover : MonoBehaviour
 
     public Button RestartButton;
 
+    [SerializeField] private float viewportMargin = 0.1f;
+
     Camera cam;
 
     void Start()
     {
         gameover = false;
-        RestartButton.onClick.AddListener(RestartButtonClick);
-        cam = Camera.main; // √ﬂ∞°
+        if (RestartButton != null)
+            RestartButton.onClick.AddListener(RestartButtonClick);
+        cam = Camera.main;
     }
 
     void Update()
     {
-        if (!target || !cam) return; // √ﬂ∞°
+        if (gameover) return; // Ïù¥ÎØ∏ Í≤åÏûÑÏò§Î≤ÑÎ©¥ Ïû¨Í≤ÄÏÇ¨ Î∂àÌïÑÏöî
+        if (!target || !cam) return;
 
-        Vector3 vp = cam.WorldToViewportPoint(target.position); // 
+        Vector3 vp = cam.WorldToViewportPoint(target.position);
 
-        // ∞Ì¡§¡¬«• ¥ÎΩ≈ "»≠∏È π€" ∆«¡§¿∏∑Œ 
-        if (vp.x < -0.1f || vp.x > 1.1f || vp.y < -0.1f || vp.y > 1.1f)
+        if (vp.x < -viewportMargin || vp.x > 1f + viewportMargin ||
+            vp.y < -viewportMargin || vp.y > 1f + viewportMargin)
         {
             gameover = true;
             Time.timeScale = 0f;

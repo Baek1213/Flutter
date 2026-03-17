@@ -5,31 +5,44 @@ public class ScoreItem : MonoBehaviour
     public static int score = 0;
     public static int BestScore = 0;
 
-    private string playerTag = "Player";
-    private string itemTag1 = "heal_item";
-    private string itemTag2 = "score_item";
+    private const string BestScoreKey = "BestScore";
+    private const string playerTag = "Player";
+    private const string itemTag1 = "heal_item";
+    private const string itemTag2 = "score_item";
 
-    void Update()
+    // BestScoreë¥¼ PlayerPrefsì—ì„œ ë¡œë“œ
+    public static void LoadBestScore()
     {
-        if (BestScore <= ScoreItem.score)
-            BestScore = ScoreItem.score;
+        BestScore = PlayerPrefs.GetInt(BestScoreKey, 0);
     }
+
+    // BestScoreë¥¼ PlayerPrefsì— ì €ì¥
+    private static void SaveBestScore()
+    {
+        PlayerPrefs.SetInt(BestScoreKey, BestScore);
+        PlayerPrefs.Save();
+    }
+
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        
         if (!collision.CompareTag(playerTag)) return;
-        
+
         if (CompareTag(itemTag1)) score += 300;
-        if (CompareTag(itemTag2)) score += 500;
-        // ¸Ô´Â ¿¬Ãâ: ¾Ö´Ï Æ®¸®°Å or ÆÄÆ¼Å¬
+        else if (CompareTag(itemTag2)) score += 500;
+
+        // BestScore ê°±ì‹  (ì ìˆ˜ ë³€ê²½ ì‹œì—ë§Œ)
+        if (score > BestScore)
+        {
+            BestScore = score;
+            SaveBestScore();
+        }
+
         var anim = GetComponent<Animator>();
         if (anim) anim.SetTrigger("Collect");
 
-        // Äİ¶óÀÌ´õ ²ô°í Àá±ñ µÚ Á¦°Å(¾Ö´Ï ±æÀÌ¸¸Å­)
         var col = GetComponent<Collider2D>();
         if (col) col.enabled = false;
 
-        Destroy(gameObject, 0.5f); // ¾Ö´Ï ±æÀÌ¿¡ ¸Â°Ô
-
+        Destroy(gameObject, 0.5f);
     }
 }
