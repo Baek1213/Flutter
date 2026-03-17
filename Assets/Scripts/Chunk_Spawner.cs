@@ -34,50 +34,52 @@ public class ChunkSpawner : MonoBehaviour
     [Header("Speed Ramp")]
     public float startScrollSpeed = 4f;
     public float maxScrollSpeed = 7f;
-    public float timeToMaxSpeed = 600f;   // ¸î ÃÊ¿¡ max±îÁö °¥Áö
+    public float timeToMaxSpeed = 600f;   // ï¿½ï¿½ ï¿½Ê¿ï¿½ maxï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
     public AnimationCurve speedCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     float elapsed;
     [SerializeField] private float minChunkGapWorld = 5f;
 
     [Header("Spawn")]
     public float spawnBufferWorld = 2f;
-    [Tooltip("°ÔÀÓ ½ÃÀÛ ½Ã Ã»Å©°¡ ¹Ù·Î º¸ÀÌÁö ¾Ê°Ô, ÃÊ±â »ı¼º X¸¦ +¹æÇâÀ¸·Î ¹Ğ¾îÁÜ(¿ùµå À¯´Ö).")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ Ã»Å©ï¿½ï¿½ ï¿½Ù·ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½, ï¿½Ê±ï¿½ ï¿½ï¿½ï¿½ï¿½ Xï¿½ï¿½ +ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ğ¾ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½).")]
     public float initialSpawnOffsetWorld = 15f;
 
     [Header("WFC Wall Rule")]
-    [Tooltip("¾Õ/µÚ º® xÁÂÇ¥ °£ ÃÖ¼Ò °Å¸®")]
+    [Tooltip("ï¿½ï¿½/ï¿½ï¿½ ï¿½ï¿½ xï¿½ï¿½Ç¥ ï¿½ï¿½ ï¿½Ö¼ï¿½ ï¿½Å¸ï¿½")]
     public int minWallXDistance = 6;
-    [Tooltip("ºóÄ­(Åë·Î) Å©±â °íÁ¤")]
+    [Tooltip("ï¿½ï¿½Ä­(ï¿½ï¿½ï¿½) Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½")]
     public int gapSize = 4;
 
     [Header("Color Wall Rule")]
-    [Tooltip("»ö±òº®Àº ±×³Éº®(2°³)°ú ´Ù¸¥ X Áß 1°³¸¦ ¼±ÅÃ")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½×³Éºï¿½(2ï¿½ï¿½)ï¿½ï¿½ ï¿½Ù¸ï¿½ X ï¿½ï¿½ 1ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½")]
     public bool spawnColorWall = true;
 
-    [Tooltip("ÇÑ Ã»Å©´ç ¾ÆÀÌÅÛ ÃÖ´ë °³¼ö")]
+    [Tooltip("ï¿½ï¿½ Ã»Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½")]
     public int itemsPerChunk = 6;
-    [Tooltip("¾ÆÀÌÅÛ ½ºÆù ½Ã Á¦¿ÜÇÒ y(¼¿ ÁÂÇ¥)µé. ±âº»: -5, 5")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ y(ï¿½ï¿½ ï¿½ï¿½Ç¥)ï¿½ï¿½. ï¿½âº»: -5, 5")]
     public int[] forbiddenItemYs = new[] { -5, 5 };
 
-    // »ì¾ÆÀÖ´Â Ã»Å©µé
+    // ì‚´ì•„ìˆëŠ” ì²­í¬ë“¤
     readonly List<Tilemap> alive = new();
+
+    // ColorFilter ìºì‹œ (FindObjectOfType ë°˜ë³µ í˜¸ì¶œ ë°©ì§€)
+    ColorFilter colorFilterCache;
 
     float ChunkWorldWidth => chunkWidth * (grid ? grid.cellSize.x : 1f);
 
-    // SOLID: Ã¥ÀÓ ºĞ¸®(»ı¼º/ÆäÀÎÆ®/¾ÆÀÌÅÛ)
+    // SOLID: Ã¥ï¿½ï¿½ ï¿½Ğ¸ï¿½(ï¿½ï¿½ï¿½ï¿½/ï¿½ï¿½ï¿½ï¿½Æ®/ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½)
     IWallPatternGenerator wallGen;
     IColorWallSpawner colorWallSpawner;
     IItemSpawner itemSpawner;
 
     void Awake()
     {
-        
         if (!cam) cam = Camera.main;
         if (!grid) grid = GetComponent<Grid>();
+        colorFilterCache = FindObjectOfType<ColorFilter>();
         wallGen = new WfcWallPatternGenerator();
         colorWallSpawner = new SimpleColorWallSpawner();
         itemSpawner = new FixedCountItemSpawner();
-        
     }
 
     void Start()
@@ -90,7 +92,7 @@ public class ChunkSpawner : MonoBehaviour
     }
     void OnEnable()
     {
-        // È°¼ºÈ­µÉ ¶§ ÃÊ±â Ã»Å© »ı¼º
+        // È°ï¿½ï¿½È­ï¿½ï¿½ ï¿½ï¿½ ï¿½Ê±ï¿½ Ã»Å© ï¿½ï¿½ï¿½ï¿½
         if (!chunkPrefab || !cam) return;
 
         float left = CamLeftX() - spawnBufferWorld;
@@ -112,7 +114,7 @@ public class ChunkSpawner : MonoBehaviour
         scrollSpeed = Mathf.Lerp(startScrollSpeed, maxScrollSpeed, k);
         float dx = scrollSpeed * Time.fixedDeltaTime;
 
-        // ÀÌµ¿
+        // ï¿½Ìµï¿½
         for (int i = 0; i < alive.Count; i++)
         {
             var tm = alive[i];
@@ -120,7 +122,7 @@ public class ChunkSpawner : MonoBehaviour
             tm.transform.position += Vector3.left * dx;
         }
 
-        // Á¦°Å
+        // ï¿½ï¿½ï¿½ï¿½
         float leftBound = CamLeftX() - spawnBufferWorld;
         for (int i = alive.Count - 1; i >= 0; i--)
         {
@@ -134,7 +136,7 @@ public class ChunkSpawner : MonoBehaviour
             }
         }
 
-        // »ı¼º (°ø°£ °£°İ¸¸ »ç¿ë)
+        // ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½İ¸ï¿½ ï¿½ï¿½ï¿½)
         float needRight = CamRightX() + spawnBufferWorld;
         while (RightmostEdgeX() + minChunkGapWorld < needRight)
         {
@@ -153,19 +155,19 @@ public class ChunkSpawner : MonoBehaviour
         baseTm.transform.rotation = Quaternion.identity;
         baseTm.transform.localScale = Vector3.one;
 
-        //  WFC ±â¹İ "±×³Éº®" 2°³ »ı¼º
+        //  WFC ï¿½ï¿½ï¿½ "ï¿½×³Éºï¿½" 2ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
         var ctx = new ChunkContext(chunkWidth, chunkHeight, minWallXDistance, gapSize, forbiddenItemYs);
         var wallPattern = wallGen.Generate(ctx);
 
-        // base tilemap¿¡ ±×³Éº®À» ±×¸°´Ù
+        // base tilemapï¿½ï¿½ ï¿½×³Éºï¿½ï¿½ï¿½ ï¿½×¸ï¿½ï¿½ï¿½
         PaintWallColumns(baseTm, wallPattern.wallXs, wallPattern.gapCells, wallTile, ctx);
 
-        // »ö±òº®(µ¶¸³ ·¹ÀÌ¾î) »ı¼º: ±×³Éº® 2°³ Á¦¿ÜÇÑ X Áß 1°³
+        // ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½) ï¿½ï¿½ï¿½ï¿½: ï¿½×³Éºï¿½ 2ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ X ï¿½ï¿½ 1ï¿½ï¿½
         var colorLayer = (spawnColorWall)
-            ? colorWallSpawner.TrySpawnColorWallLayer(baseTm, wallPattern.wallXs, ColorwallTile, ctx)
+            ? colorWallSpawner.TrySpawnColorWallLayer(baseTm, wallPattern.wallXs, ColorwallTile, ctx, colorFilterCache)
             : null;
 
-        //  ¾ÆÀÌÅÛ: (±×³Éº®/»ö±òº® ´Ù ±×¸° ÈÄ) y=5, y=-5 Á¦¿Ü + ÇÑ Ã»Å© 6°³ °íÁ¤
+        //  ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½: (ï¿½×³Éºï¿½/ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½×¸ï¿½ ï¿½ï¿½) y=5, y=-5 ï¿½ï¿½ï¿½ï¿½ + ï¿½ï¿½ Ã»Å© 6ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
         itemSpawner.Spawn(baseTm, colorLayer, cherryPrefab, gemPrefab, itemsPerChunk, ctx);
 
         return baseTm;
@@ -221,7 +223,7 @@ public class ChunkSpawner : MonoBehaviour
     // SOLID: small components
     // =========================
 
-    // ÄÁÅØ½ºÆ®(±ÔÄ¢/ÁÂÇ¥°è)
+    // ï¿½ï¿½ï¿½Ø½ï¿½Æ®(ï¿½ï¿½Ä¢/ï¿½ï¿½Ç¥ï¿½ï¿½)
     sealed class ChunkContext
     {
         public readonly int width, height;
@@ -229,7 +231,7 @@ public class ChunkSpawner : MonoBehaviour
         public readonly int gapSize;
         public readonly HashSet<int> forbiddenItemY;
 
-        // height=10ÀÌ¸é yMin=-5, yMax=4
+        // height=10ï¿½Ì¸ï¿½ yMin=-5, yMax=4
         public readonly int yMin;
         public readonly int yMax;
 
@@ -256,11 +258,11 @@ public class ChunkSpawner : MonoBehaviour
         public bool IsWithinY(int y) => y >= yMin && y <= yMax;
     }
 
-    // º® ÆĞÅÏ °á°ú
+    // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
     readonly struct WallPattern
     {
-        public readonly int[] wallXs;                 // 2°³
-        public readonly HashSet<Vector3Int> gapCells; // Åë·Î(ºñ¿ì´Â ¼¿µé)
+        public readonly int[] wallXs;                 // 2ï¿½ï¿½
+        public readonly HashSet<Vector3Int> gapCells; // ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
 
         public WallPattern(int[] wallXs, HashSet<Vector3Int> gapCells)
         {
@@ -274,20 +276,20 @@ public class ChunkSpawner : MonoBehaviour
         WallPattern Generate(ChunkContext ctx);
     }
 
-    // - Ã»Å©¸¦ ¹İÀ¸·Î ³ª´®
-    // - Ã¹ º®Àº ÇÑÂÊ Àı¹İ¿¡¼­ ·£´ı ¼±ÅÃ
-    // - µÎ ¹øÂ° º®Àº ¹İ´ë Àı¹İ¿¡¼­ ¼±ÅÃÇÏµÇ, Ã¹ º®°ú ÃÖ¼Ò 6 ÀÌ»ó ¶³¾îÁø °ª(Àç½Ãµµ)
+    // - Ã»Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+    // - Ã¹ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½İ¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+    // - ï¿½ï¿½ ï¿½ï¿½Â° ï¿½ï¿½ï¿½ï¿½ ï¿½İ´ï¿½ ï¿½ï¿½ï¿½İ¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ïµï¿½, Ã¹ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö¼ï¿½ 6 ï¿½Ì»ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½(ï¿½ï¿½Ãµï¿½)
     sealed class WfcWallPatternGenerator : IWallPatternGenerator
     {
         public WallPattern Generate(ChunkContext ctx)
         {
-            // 1) º® X 2°³ »Ì±â
+            // 1) ï¿½ï¿½ X 2ï¿½ï¿½ ï¿½Ì±ï¿½
             int firstHalf = UnityEngine.Random.value < 0.5f ? 0 : 1;
 
             int x1 = PickXInHalf(ctx, firstHalf);
             int x2 = PickXInOtherHalfWithMinDist(ctx, 1 - firstHalf, x1);
 
-            // 2) gap(¿¬¼Ó 3Ä­) y ¸¸µé±â
+            // 2) gap(ï¿½ï¿½ï¿½ï¿½ 3Ä­) y ï¿½ï¿½ï¿½ï¿½ï¿½
             int seedY1 = UnityEngine.Random.Range(ctx.yMin+2, ctx.yMax + 1);
             int seedY2 = UnityEngine.Random.Range(ctx.yMin+2, ctx.yMax + 1);
 
@@ -316,7 +318,7 @@ public class ChunkSpawner : MonoBehaviour
             int start = (otherHalf == 0) ? 0 : ctx.Half;
             int endExclusive = (otherHalf == 0) ? ctx.Half : ctx.width;
 
-            // Àç½Ãµµ
+            // ï¿½ï¿½Ãµï¿½
             const int maxTry = 50;
             for (int t = 0; t < maxTry; t++)
             {
@@ -324,7 +326,7 @@ public class ChunkSpawner : MonoBehaviour
                 if (Mathf.Abs(x2 - x1) >= ctx.minXDist) return x2;
             }
 
-            // ÃÖ¾Ç: Á¶°ÇÀ» ¸¸Á·ÇÏ´Â ÈÄº¸µé Áß ·£´ı
+            // ï¿½Ö¾ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½Äºï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
             List<int> candidates = new List<int>();
             for (int x = start; x < endExclusive; x++)
                 if (Mathf.Abs(x - x1) >= ctx.minXDist) candidates.Add(x);
@@ -332,7 +334,7 @@ public class ChunkSpawner : MonoBehaviour
             if (candidates.Count > 0)
                 return candidates[UnityEngine.Random.Range(0, candidates.Count)];
 
-            // ÁøÂ¥ ºÒ°¡´ÉÇÏ¸é ±×³É ¾Æ¹«°Å³ª
+            // ï¿½ï¿½Â¥ ï¿½Ò°ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ ï¿½×³ï¿½ ï¿½Æ¹ï¿½ï¿½Å³ï¿½
             return UnityEngine.Random.Range(start, endExclusive);
         }
 
@@ -344,32 +346,32 @@ public class ChunkSpawner : MonoBehaviour
         }
     }
 
-    //  3) »ö±òº® ·¹ÀÌ¾î »ı¼º(µ¶¸³ Tilemap)
+    //  3) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ Tilemap)
     interface IColorWallSpawner
     {
-        Tilemap TrySpawnColorWallLayer(Tilemap baseTm, int[] excludedWallXs, TileBase tile, ChunkContext ctx);
+        Tilemap TrySpawnColorWallLayer(Tilemap baseTm, int[] excludedWallXs, TileBase tile, ChunkContext ctx, ColorFilter filter);
     }
 
     sealed class SimpleColorWallSpawner : IColorWallSpawner
     {
-        public Tilemap TrySpawnColorWallLayer(Tilemap baseTm, int[] excludedWallXs, TileBase tile, ChunkContext ctx)
+        public Tilemap TrySpawnColorWallLayer(Tilemap baseTm, int[] excludedWallXs, TileBase tile, ChunkContext ctx, ColorFilter filter)
         {
-            // ÈÄº¸ X: Áß¾Ó-1, Áß¾Ó, Áß¾Ó+1 Áß ÇÏ³ª
-            int center = ctx.width / 2; // 27ÀÌ¸é 13
+            // ï¿½Äºï¿½ X: ï¿½ß¾ï¿½-1, ï¿½ß¾ï¿½, ï¿½ß¾ï¿½+1 ï¿½ï¿½ ï¿½Ï³ï¿½
+            int center = ctx.width / 2; // 27ï¿½Ì¸ï¿½ 13
             List<int> xs = new List<int>(3) { center - 1, center, center + 1 };
 
-            // ±×³Éº®ÀÌ Áß¾Ó 3Ä­ Áß ÇÏ³ª¸¦ Â÷ÁöÇÏ¸é Á¦°Å(ÃÖ´ë 1°³¸¸ °É¸°´Ù´Â ÀüÁ¦)
+            // ï¿½×³Éºï¿½ï¿½ï¿½ ï¿½ß¾ï¿½ 3Ä­ ï¿½ï¿½ ï¿½Ï³ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ ï¿½ï¿½ï¿½ï¿½(ï¿½Ö´ï¿½ 1ï¿½ï¿½ï¿½ï¿½ ï¿½É¸ï¿½ï¿½Ù´ï¿½ ï¿½ï¿½ï¿½ï¿½)
             xs.Remove(excludedWallXs[0]);
             xs.Remove(excludedWallXs[1]);
 
             if (xs.Count == 0) return null;
             int pickX = xs[UnityEngine.Random.Range(0, xs.Count)];
 
-            // º® »ö ¼±ÅÃ(4Á¾): Red, Green, Blue, White
+            // ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(4ï¿½ï¿½): Red, Green, Blue, White
             FilterMode wallMode = PickWallMode();
             Color wallColor = ModeToColor(wallMode);
 
-            // µ¶¸³ Å¸ÀÏ¸Ê ·¹ÀÌ¾î »ı¼º (baseTm ¾Æ·¡ ÀÚ½ÄÀ¸·Î)
+            // ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½Ï¸ï¿½ ï¿½ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ (baseTm ï¿½Æ·ï¿½ ï¿½Ú½ï¿½ï¿½ï¿½ï¿½ï¿½)
             GameObject go = new GameObject("ColorWall_" + wallMode);
             go.transform.SetParent(baseTm.transform, false);
             go.transform.localPosition = Vector3.zero;
@@ -382,19 +384,18 @@ public class ChunkSpawner : MonoBehaviour
 
             AddTilemapColliders(go, useComposite: true);
 
-            // Å¸ÀÏ¸Ê »ö ÁöÁ¤
+            // Å¸ï¿½Ï¸ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
             layer.color = wallColor;
 
-            // x³Êºñ 1, y³Êºñ height ÀüºÎ Ã¤¿ò
+            // xï¿½Êºï¿½ 1, yï¿½Êºï¿½ height ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½
             for (int y = ctx.yMin; y <= ctx.yMax; y++)
                 layer.SetTile(new Vector3Int(pickX, y, 0), tile);
 
-            // º® »ö ÀúÀå + ÃÊ±â Æ®¸®°Å »óÅÂ °»½Å
+            // ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ + ï¿½Ê±ï¿½ Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
             var state = go.AddComponent<ColorWallState>();
             state.Init(wallMode);
 
-            // ÇöÀç ÇÊÅÍ ¸ğµå·Î ÃÊ±â Refresh
-            var filter = UnityEngine.Object.FindObjectOfType<ColorFilter>();
+            // ìºì‹œëœ ColorFilterë¡œ ì´ˆê¸° Refresh (FindObjectOfType í˜¸ì¶œ ì—†ìŒ)
             if (filter != null)
                 state.Refresh(filter.CurrentMode);
 
@@ -416,8 +417,8 @@ public class ChunkSpawner : MonoBehaviour
             {
                 var comp = go.GetComponent<CompositeCollider2D>();
                 if (!comp) comp = go.AddComponent<CompositeCollider2D>();
-                tmCol.usedByComposite = true; //Áß¿ä 
-                comp.isTrigger = false; // Ãß°¡: ÃÊ±â°ª
+                tmCol.usedByComposite = true; //ï¿½ß¿ï¿½ 
+                comp.isTrigger = false; // ï¿½ß°ï¿½: ï¿½Ê±â°ª
             }
         }
 
@@ -444,7 +445,7 @@ public class ChunkSpawner : MonoBehaviour
     }
 
 
-    //  4) ¾ÆÀÌÅÛ ½ºÆù(ÇÑ Ã»Å© 6°³ °íÁ¤ + y=¡¾5 Á¦¿Ü + º® À§ ±İÁö)
+    //  4) ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ Ã»Å© 6ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ + y=ï¿½ï¿½5 ï¿½ï¿½ï¿½ï¿½ + ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
     interface IItemSpawner
     {
         void Spawn(Tilemap baseTm, Tilemap colorLayer, GameObject cherry, GameObject gem, int count, ChunkContext ctx);
@@ -460,7 +461,7 @@ public class ChunkSpawner : MonoBehaviour
             UnityEngine.Random.InitState(System.DateTime.Now.Millisecond + baseTm.GetInstanceID());
 
             var used = new HashSet<Vector3Int>();
-            // ¡°ºó Ä­¡± ·£´ıÀ¸·Î count°³ »Ì±â (Ãæµ¹/Á¦¿Ü ±ÔÄ¢)
+            // ï¿½ï¿½ï¿½ï¿½ Ä­ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ countï¿½ï¿½ ï¿½Ì±ï¿½ (ï¿½æµ¹/ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¢)
             int placed = 0;
             int tries = 0;
             int maxTries = 500;
@@ -470,19 +471,19 @@ public class ChunkSpawner : MonoBehaviour
                 int x = UnityEngine.Random.Range(0, ctx.width);
                 int y = UnityEngine.Random.Range(ctx.yMin, ctx.yMax + 1);
 
-                // y=5, y=-5 µî Á¦¿Ü
+                // y=5, y=-5 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
                 if (ctx.forbiddenItemY.Contains(y)) continue;
 
                 var cell = new Vector3Int(x, y, 0);
-                //ÀÌ¹ÌÇÑ°÷ ±İÁö
+                //ï¿½Ì¹ï¿½ï¿½Ñ°ï¿½ ï¿½ï¿½ï¿½ï¿½
                 if (used.Contains(cell)) continue;
-                // º®(±×³Éº®) À§ ±İÁö
+                // ï¿½ï¿½(ï¿½×³Éºï¿½) ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
                 if (baseTm.HasTile(cell)) continue;
 
-                // »ö±òº® À§µµ ±İÁö
+                // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
                 if (colorLayer && colorLayer.HasTile(cell)) continue;
 
-                // ÇÁ¸®ÆÕ ¼±ÅÃ
+                // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
                 GameObject prefab = (UnityEngine.Random.value < 0.5f) ? cherry : gem;
                 if (!prefab) prefab = cherry ? cherry : gem;
                 if (!prefab) continue;

@@ -5,12 +5,11 @@ public class ColorWallState : MonoBehaviour
 {
     [SerializeField] private FilterMode wallColor = FilterMode.Red;
 
-    private Collider2D col;  
+    private Collider2D col;
 
     void Awake()
     {
-        
-        col = (Collider2D)GetComponent<CompositeCollider2D>();
+        col = GetComponent<CompositeCollider2D>();
         if (col == null) col = GetComponent<TilemapCollider2D>();
     }
 
